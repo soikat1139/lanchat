@@ -40,6 +40,8 @@ async function main() {
   const workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'lan-hub-smoke-'));
   fs.copyFileSync(path.join(root, 'server.js'), path.join(workdir, 'server.js'));
   fs.copyFileSync(path.join(root, 'router.py'), path.join(workdir, 'router.py'));
+  fs.mkdirSync(path.join(workdir, 'public'));
+  fs.copyFileSync(path.join(root, 'public', 'index.html'), path.join(workdir, 'public', 'index.html'));
 
   let logs = '';
   const child = spawn(process.execPath, ['server.js'], {
