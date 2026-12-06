@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LAN Hub">
+<link rel="manifest" href="/manifest.json">
+<title>LAN Hub — Your Offline Room Network</title>
+<style>
+  :root {
+    --teal: #0f766e; --teal-dark: #0b5e57; --indigo: #4f46e5;
+    --bg: #eef1f6; --card: #ffffff; --text: #1a2233; --muted: #6b7280;
+    --border: #e2e8f0; --green: #16a34a; --chip: #e0f2f1; --red: #dc2626;
+  }
+  body.dark {
+    --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+    --border: #334155; --chip: #134e4a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header.hero { background: linear-gradient(135deg, #0f766e 0%, #0d9488 45%, #4f46e5 100%); color: #fff; padding: 20px 18px 14px; }
+  header.hero h1 { margin: 0; font-size: 26px; letter-spacing: -0.5px; }
+  header.hero h1 span { opacity: 0.85; font-weight: 400; }
+  header.hero p { margin: 4px 0 0; font-size: 13px; opacity: 0.9; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; }
+  .iconbtn { background: rgba(255,255,255,0.18); color: #fff; border: none; border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  .adminbadge { background: #fbbf24; color: #451a03; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; margin-left: 8px; vertical-align: middle; }
+  nav.tabs { display: flex; gap: 4px; padding: 10px 10px 0; background: linear-gradient(135deg, #0f766e 0%, #0d9488 45%, #4f46e5 100%); position: sticky; top: 0; z-index: 10; }
+  nav.tabs button { flex: 1; padding: 11px 2px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.75); background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; }
+  nav.tabs button.active { color: #fff; border-bottom-color: #fff; }
+  main { max-width: 860px; margin: 0 auto; padding: 14px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .card h2 { margin: 0 0 4px; font-size: 17px; }
+  .card p.sub { margin: 0; font-size: 13px; color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .stat { background: var(--chip); border-radius: 10px; padding: 10px 6px; text-align: center; }
+  .stat b { display: block; font-size: 18px; color: var(--teal); }
+  body.dark .stat b { color: #5eead4; }
+  .stat span { font-size: 11px; color: var(--muted); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn { padding: 10px 18px; font-size: 15px; border: none; border-radius: 10px; background: var(--teal); color: #fff; cursor: pointer; font-weight: 600; }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+  .btn.ghost { background: var(--chip); color: var(--teal); }
+  body.dark .btn.ghost { color: #5eead4; }
+  .btn.danger { background: var(--red); }
+  .btn.small { padding: 6px 12px; font-size: 13px; }
+  input[type=text], input[type=search], input[type=password], input[type=number], select, textarea { padding: 11px 12px; font-size: 15px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); width: 100%; }
+  textarea { resize: vertical; min-height: 64px; }
+  .field { margin: 12px 0; }
+  .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+  .field .hint { font-weight: 400; }
+  #search { flex: 1; min-width: 140px; }
+  .progress { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 10px; display: none; }
+  .progress i { display: block; height: 100%; width: 40%; background: var(--teal); border-radius: 999px; animation: slide 1.1s infinite linear; }
+  @keyframes slide { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
+  .devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .dev { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); cursor: pointer; }
+  .dev .top { display: flex; gap: 10px; align-items: center; }
+  .dev .ic { width: 44px; height: 44px; border-radius: 12px; background: var(--chip); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .dev .ic svg { width: 26px; height: 26px; stroke: var(--teal); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body.dark .dev .ic svg { stroke: #5eead4; }
+  .dev .nm { font-weight: 700; font-size: 15px; word-break: break-all; }
+  .dev .vn { font-size: 12px; color: var(--muted); }
+  .dev .meta { font-size: 13px; margin-top: 10px; line-height: 1.7; color: var(--text); }
+  .dev .meta span { color: var(--muted); }
+  .dev.offline { opacity: 0.6; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--teal); margin-left: 6px; vertical-align: middle; }
+  body.dark .badge { color: #5eead4; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin-right: 5px; box-shadow: 0 0 0 3px rgba(22,163,74,0.18); }
+  .dot.off { background: #9ca3af; box-shadow: none; }
+  .empty { text-align: center; color: var(--muted); padding: 26px 10px; font-size: 14px; }
+  .notice { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; display: none; }
+  body.dark .notice { background: #451a03; color: #fde68a; border-color: #92400e; }
+  .conv { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+  .conv .av { width: 42px; height: 42px; border-radius: 50%; background: var(--teal); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; flex-shrink: 0; }
+  .conv .av.global { background: var(--indigo); }
+  .conv > div:nth-child(2) { flex: 1; min-width: 0; }
+  .conv .tt { font-weight: 700; font-size: 15px; }
+  .conv .ls { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conv .unread { margin-left: auto; background: var(--teal); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 8px; flex-shrink: 0; }
+  #chat { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 12px; }
+  .msg { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; max-width: 88%; box-shadow: 0 1px 2px rgba(0,0,0,0.05); align-self: flex-start; position: relative; }
+  .msg.own { align-self: flex-end; background: #e6f7f5; }
+  body.dark .msg.own { background: #134e4a; }
+  .msg .meta { font-size: 12px; color: var(--muted); margin-bottom: 4px; padding-right: 28px; }
+  .msg .meta b { color: var(--teal); }
+  body.dark .msg .meta b { color: #5eead4; }
+  .msg .text { font-size: 15px; white-space: pre-wrap; word-break: break-word; }
+  .msg .imgwrap { margin: 6px 0; }
+  .msg img { width: auto; max-width: 100%; max-height: 380px; height: auto; border-radius: 8px; display: block; object-fit: contain; background: rgba(0,0,0,0.08); cursor: zoom-in; }
+  .msg video { max-width: 100%; max-height: 380px; border-radius: 8px; display: block; margin: 6px 0; }
+  .msg audio { width: 100%; margin: 4px 0; }
+  .msg .file a { color: var(--teal); font-size: 14px; word-break: break-all; }
+  body.dark .msg .file a { color: #5eead4; }
+  .msg .quote { border-left: 3px solid var(--teal); padding: 4px 8px; margin-bottom: 6px; font-size: 13px; color: var(--muted); background: var(--chip); border-radius: 0 8px 8px 0; }
+  .msg .quote b { color: var(--teal); }
+  body.dark .msg .quote b { color: #5eead4; }
+  .msg .reacts { margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap; }
+  .msg .reacts span { background: var(--chip); border-radius: 999px; padding: 2px 8px; font-size: 13px; cursor: pointer; }
+  .msg .menuBtn { position: absolute; top: 4px; right: 6px; background: transparent; border: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 2px 6px; }
+  .msg.deleted .text { font-style: italic; color: var(--muted); }
+  #typingLine { font-size: 12px; color: var(--muted); font-style: italic; min-height: 16px; padding: 0 2px 6px; }
+  #replyBar { display: none; background: var(--chip); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-bottom: 8px; }
+  #replyBar b { color: var(--teal); }
+  body.dark #replyBar b { color: #5eead4; }
+  #replyBar button { float: right; background: none; border: none; font-size: 15px; cursor: pointer; color: var(--muted); }
+  #msgMenu { position: fixed; z-index: 60; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); padding: 8px; display: none; min-width: 200px; }
+  #msgMenu button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 9px 10px; font-size: 14px; color: var(--text); cursor: pointer; border-radius: 8px; }
+  #msgMenu button:hover { background: var(--chip); }
+  #msgMenu .emojis { display: flex; gap: 4px; padding: 4px 6px 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  #msgMenu .emojis button { width: auto; font-size: 20px; padding: 4px 6px; }
+  #preview { font-size: 14px; margin-bottom: 8px; }
+  #preview img { max-height: 120px; border-radius: 8px; vertical-align: middle; }
+  #preview button { margin-left: 8px; }
+  #composer { display: flex; gap: 8px; position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; }
+  #composer input[type=text] { flex: 1; min-width: 0; }
+  #composer button { padding: 0 13px; font-size: 15px; border: none; border-radius: 10px; background: var(--teal); color: #fff; cursor: pointer; font-weight: 600; }
+  #composer button.imgbtn { background: var(--chip); color: var(--teal); }
+  body.dark #composer button.imgbtn { color: #5eead4; }
+  #composer button.rec { background: var(--red); }
+  #namerow { display: flex; gap: 8px; margin-bottom: 10px; }
+  #namerow input { flex: 1; }
+  .files { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .fcard { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding-bottom: 10px; }
+  .fcard img, .fcard video { width: 100%; display: block; max-height: 220px; object-fit: cover; background: #000; cursor: zoom-in; }
+  .fcard audio { width: 100%; margin: 8px 0 0; }
+  .fcard .fileic { height: 70px; display: flex; align-items: center; justify-content: center; background: var(--chip); color: var(--teal); font-weight: 800; font-size: 18px; }
+  .fcard .fname { font-weight: 700; font-size: 14px; word-break: break-all; padding: 10px 12px 0; }
+  .fcard .fmeta { font-size: 12px; color: var(--muted); padding: 3px 12px 8px; }
+  .fcard .row { padding: 0 12px; }
+  .fcard .row button { font-size: 12px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
+  .fcard a.dl { display: inline-block; font-size: 13px; font-weight: 700; color: var(--teal); text-decoration: none; }
+  body.dark .fcard a.dl { color: #5eead4; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .chips button { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px; cursor: pointer; }
+  .chips button.on { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .bar { height: 10px; background: var(--border); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+  .bar i { display: block; height: 100%; background: var(--teal); }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .wgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .widget { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .widget h3 { margin: 0 0 2px; font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+  .widget .big { font-size: 26px; font-weight: 800; }
+  .widget .sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .logline { font-size: 13px; padding: 8px 0; border-bottom: 1px solid var(--border); line-height: 1.5; }
+  .logline:last-child { border-bottom: none; }
+  .logline span { color: var(--muted); font-size: 11px; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; display: none; align-items: flex-start; justify-content: center; padding: 20px 12px; overflow-y: auto; }
+  .overlay.open { display: flex; }
+  .sheet { background: var(--card); border-radius: 16px; padding: 18px; width: 100%; max-width: 560px; box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+  .sheet h2 { margin: 0 0 4px; font-size: 19px; }
+  .bars { display: flex; gap: 3px; align-items: flex-end; height: 90px; margin: 10px 0; }
+  .bars i { flex: 1; background: var(--teal); border-radius: 3px 3px 0 0; min-height: 3px; }
+  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 70; display: none; align-items: center; justify-content: center; }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 96vw; max-height: 88vh; object-fit: contain; border-radius: 8px; }
+  #lightbox button { position: absolute; background: rgba(255,255,255,0.15); color: #fff; border: none; border-radius: 999px; padding: 10px 16px; font-size: 16px; cursor: pointer; }
+  #lbClose { top: 14px; right: 14px; }
+  #lbPrev { left: 10px; top: 50%; }
+  #lbNext { right: 10px; top: 50%; }
+  #pdfOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 70; display: none; flex-direction: column; }
+  #pdfOverlay.open { display: flex; }
+  #pdfOverlay .bar-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; color: #fff; font-size: 14px; }
+  #pdfOverlay embed { flex: 1; width: 100%; background: #fff; }
+  #lock { position: fixed; inset: 0; background: linear-gradient(135deg, #0f766e 0%, #0d9488 45%, #4f46e5 100%); z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px; }
+  #lock.open { display: flex; }
+  #lock .sheet { text-align: center; }
+  #lock input { text-align: center; font-size: 22px; letter-spacing: 6px; }
+  .dropHot { outline: 3px dashed var(--teal); outline-offset: -6px; border-radius: 14px; }
+  footer { text-align: center; font-size: 11px; color: var(--muted); padding: 18px 0 26px; }
+</style>
+</head>
+<body>
+<div id="lock"><div class="sheet">
+  <h2>LAN Hub is locked</h2>
+  <p class="sub">Enter the room PIN to join this network.</p>
+  <div class="field"><input id="lockPin" type="password" placeholder="PIN" maxlength="32" autocomplete="off"></div>
+  <div id="lockErr" style="color:var(--red);font-size:13px;min-height:18px"></div>
+  <button class="btn" type="button" onclick="unlockRoom()" style="width:100%">Unlock</button>
+  <p class="hint" style="margin-top:12px">The PIN is set by the person running the server, in Settings.</p>
+</div></div>
+<header class="hero">
+  <div class="topbar">
+    <div>
+      <h1 id="appTitle">LAN Hub <span>&middot; Room Network</span></h1>
+      <p>Devices, chat, photos, files &amp; movies — all offline, all on your Wi-Fi</p>
+    </div>
+    <div><span id="adminBadge"></span><button class="iconbtn" id="darkToggle" type="button">Dark</button></div>
+  </div>
+</header>
+<nav class="tabs">
+  <button id="tabHome" class="active" type="button" onclick="showView('home')">Home</button>
+  <button id="tabDevices" type="button" onclick="showView('devices')">Devices</button>
+  <button id="tabChat" type="button" onclick="showView('chat')">Chat</button>
+  <button id="tabFiles" type="button" onclick="showView('files')">Files</button>
+  <button id="tabSettings" type="button" onclick="showView('settings')">Settings</button>
+</nav>
+<main>
+  <!-- ============ HOME ============ -->
+  <section id="view-home" class="view active">
+    <div class="wgrid">
+      <div class="widget" onclick="showView('devices')">
+        <h3>Devices online</h3>
+        <div class="big" id="homeDevices">–</div>
+        <div class="sub" id="homeDevicesSub">Tap to see the network</div>
+      </div>
+      <div class="widget" onclick="showView('chat')">
+        <h3>Unread messages</h3>
+        <div class="big" id="homeUnread">0</div>
+        <div class="sub">Tap to open chat</div>
+      </div>
+      <div class="widget" onclick="showView('files')">
+        <h3>Shared files</h3>
+        <div class="big" id="homeStorage">–</div>
+        <div class="sub" id="homeStorageSub">Tap to see files</div>
+      </div>
+      <div class="widget" onclick="showView('devices')">
+        <h3>Network health</h3>
+        <div class="big" id="homeHealth" style="font-size:18px">–</div>
+        <div class="sub" id="homeHealthSub">Tap for details</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>Recent activity</h2>
+      <div id="homeActivity"><p class="hint">Loading...</p></div>
+    </div>
+  </section>
+
+  <!-- ============ DEVICES ============ -->
+  <section id="view-devices" class="view">
+    <div class="notice" id="newDevNotice"></div>
+    <div class="card">
+      <h2>Your network</h2>
+      <p class="sub" id="netLine">Scanning your Wi-Fi...</p>
+      <div class="stats">
+        <div class="stat"><b id="statDevices">–</b><span>devices online</span></div>
+        <div class="stat"><b id="statIp">–</b><span>your IP</span></div>
+        <div class="stat"><b id="statGw">–</b><span>router</span></div>
+        <div class="stat"><b id="statSsid">–</b><span>Wi-Fi name</span></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="scanBtn" type="button" onclick="scanDevices(true)">Scan again</button>
+        <span class="hint" id="scanInfo">First scan runs automatically.</span>
+      </div>
+      <div class="progress" id="scanBar"><i></i></div>
+    </div>
+    <div class="card">
+      <h2>Network health</h2>
+      <p class="sub" id="healthLine">Not checked yet.</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" type="button" onclick="loadHealth()">Check health</button>
+        <button class="btn ghost" type="button" onclick="runSpeed()">Speed test</button>
+        <span class="hint" id="speedLine"></span>
+      </div>
+      <div id="speedHistory" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <input id="search" type="search" placeholder="Search devices by name, IP or vendor..." oninput="renderDevices()">
+      </div>
+    </div>
+    <div class="devices" id="deviceGrid"></div>
+    <div class="empty" id="deviceEmpty" style="display:none">No devices found yet — tap "Scan again".</div>
+    <p class="hint">How it works: the server pings every address on your Wi-Fi and reads the router's ARP table, so it finds phones, laptops, TVs and anything else that's awake — no app needed on the other devices. Devices that are asleep or on the guest network won't appear. Tap a device for details, latency, port scan, Wake-on-LAN and router blocking.</p>
+  </section>
+
+  <!-- ============ CHAT ============ -->
+  <section id="view-chat" class="view">
+    <div id="namerow"><input id="name" type="text" placeholder="Your name" maxlength="30"></div>
+    <div id="chatList"></div>
+    <div id="chatThread" style="display:none">
+      <div class="row" style="margin-bottom:6px">
+        <button class="btn ghost" type="button" onclick="closeThread()">← Back</button>
+        <b id="threadTitle">Everyone</b>
+        <span class="hint" id="threadSub"></span>
+        <button class="btn ghost small" type="button" id="roomDelBtn" style="display:none" onclick="deleteRoom()">Delete room</button>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <input id="threadSearch" type="search" placeholder="Search in this chat..." oninput="renderThread()" style="flex:1">
+        <button class="btn ghost small" type="button" id="pinnedToggle" onclick="togglePinned()">Pinned</button>
+      </div>
+      <div id="typingLine"></div>
+      <div id="chat"></div>
+      <div id="replyBar"><button type="button" onclick="cancelReply()">✕</button><span id="replyText"></span></div>
+      <div id="preview"></div>
+      <div id="composer">
+        <input id="text" type="text" placeholder="Type a message..." maxlength="2000" autocomplete="off">
+        <button class="imgbtn" type="button" id="micBtn" title="Voice note">Mic</button>
+        <button class="imgbtn" type="button" onclick="document.getElementById('file').click()">Photo</button>
+        <input id="file" type="file" accept="image/*" hidden>
+        <button class="imgbtn" type="button" onclick="document.getElementById('fileInput').click()">File</button>
+        <input id="fileInput" type="file" hidden>
+        <button id="send" type="button">Send</button>
+      </div>
+    </div>
+    <div id="newRoomRow" style="margin-top:10px"><button class="btn ghost" type="button" onclick="createRoom()">+ New room</button></div>
+    <p class="hint">Global messages go to everyone on the Wi-Fi. Private chats are 1:1 — only you and the other person can read them. Rooms are open to everyone on the network. Nothing leaves this network.</p>
+  </section>
+
+  <!-- ============ FILES ============ -->
+  <section id="view-files" class="view">
+    <div class="card">
+      <h2>Shared files</h2>
+      <p class="sub">Everything sent through the chat — photos, files and movies — lives here. Drop files anywhere on this tab to upload them.</p>
+      <div id="storageBarWrap"></div>
+      <div class="chips" id="folderChips"></div>
+      <div class="row">
+        <button class="btn ghost" type="button" onclick="loadFiles()">Refresh</button>
+        <button class="btn ghost" type="button" onclick="newFolder()">+ New folder</button>
+        <button class="btn ghost" type="button" onclick="document.getElementById('fileInput2').click()">Upload files</button>
+        <input id="fileInput2" type="file" multiple hidden>
+        <span class="hint" id="fileCount"></span>
+      </div>
+    </div>
+    <div id="uploadQueue"></div>
+    <div class="files" id="fileGrid"></div>
+    <div class="empty" id="fileEmpty" style="display:none">Nothing shared yet. Send a photo, file or movie from the Chat tab, or drop files here.</div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="view-settings" class="view">
+    <div class="card">
+      <h2>Server</h2>
+      <div class="field"><label>Server name</label><input id="setServerName" type="text" maxlength="40"></div>
+      <div class="field"><label>Device scan interval (seconds, 5–300)</label><input id="setScanInterval" type="number" min="5" max="300"></div>
+      <div class="field"><label>Keep messages for (days, 0 = forever)</label><input id="setRetention" type="number" min="0" max="365"></div>
+      <button class="btn" type="button" onclick="saveSettings()">Save server settings</button>
+      <span class="hint" id="setSaved"></span>
+    </div>
+    <div class="card">
+      <h2>Room PIN &amp; admin PIN</h2>
+      <p class="sub">A room PIN locks the whole app — everyone must enter it to join. An admin PIN unlocks admin controls (delete anything, router control, settings, restore). Leave a field empty to remove that PIN. If no admin PIN is set, everyone counts as admin — this is the default, for learning.</p>
+      <div class="field"><label>Room PIN (empty = no lock)</label><input id="roomPinInput" type="password" maxlength="32" autocomplete="off"></div>
+      <button class="btn" type="button" onclick="setRoomPin()">Set room PIN</button>
+      <div class="field" style="margin-top:12px"><label>Admin PIN (empty = everyone is admin)</label><input id="adminPinInput" type="password" maxlength="32" autocomplete="off"></div>
+      <button class="btn" type="button" onclick="setAdminPin()">Set admin PIN</button>
+      <span class="hint" id="pinStatus"></span>
+      <div id="adminUnlockRow" style="margin-top:12px;display:none">
+        <div class="field"><label>Unlock admin (enter admin PIN)</label><input id="adminUnlockPin" type="password" maxlength="32" autocomplete="off"></div>
+        <button class="btn ghost" type="button" onclick="unlockAdmin()">Unlock admin</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Router control (Archer C6)</h2>
+      <p class="sub" id="routerStatus">Not configured. Router control needs the tplinkrouterc6u Python library on the server device: <b>pip install tplinkrouterc6u</b>. Your router password is stored in plain text in settings.json on the server device — that is how the app can log into the router for you.</p>
+      <div class="field"><label>Router host (IP, default = detected gateway)</label><input id="setRouterHost" type="text" placeholder="e.g. 192.168.0.1"></div>
+      <div class="field"><label>Router admin password</label><input id="setRouterPw" type="password" autocomplete="off"></div>
+      <div class="row">
+        <button class="btn" type="button" onclick="saveSettings()">Save router settings</button>
+        <button class="btn ghost" type="button" onclick="routerTest()">Test connection</button>
+        <button class="btn ghost" type="button" onclick="routerBlocked()">Blocked devices</button>
+        <button class="btn danger" type="button" onclick="routerReboot()">Reboot router</button>
+        <button class="btn ghost" type="button" onclick="routerGuest(true)">Guest Wi-Fi ON</button>
+        <button class="btn ghost" type="button" onclick="routerGuest(false)">Guest Wi-Fi OFF</button>
+      </div>
+      <div id="routerOut" style="margin-top:10px;white-space:pre-wrap"></div>
+    </div>
+    <div class="card">
+      <h2>Export &amp; backup</h2>
+      <div class="row">
+        <select id="exportRoom" style="max-width:200px"><option value="global">Everyone (global)</option></select>
+        <select id="exportFormat" style="max-width:140px"><option value="json">JSON</option><option value="html">HTML</option></select>
+        <button class="btn ghost" type="button" onclick="exportChat()">Export chat</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" type="button" onclick="downloadBackup()">Download backup (.tar.gz)</button>
+        <button class="btn ghost" type="button" onclick="document.getElementById('restoreFile').click()">Restore from backup...</button>
+        <input id="restoreFile" type="file" accept=".tar.gz,.tgz,.json" hidden>
+        <span class="hint" id="restoreOut"></span>
+      </div>
+      <p class="hint">Backup contains messages, devices, rooms, files metadata, shares, settings, audit, activity and all uploads. Restore replaces them and reloads the server state.</p>
+    </div>
+    <div class="card">
+      <h2>Audit log</h2>
+      <p class="sub">Admin actions, newest first. Only visible to admins.</p>
+      <div id="auditLog"><p class="hint">Loading...</p></div>
+    </div>
+  </section>
+</main>
+<footer>LAN Hub v4.1 &middot; runs on your own device &middot; works without internet</footer>
+
+<div id="devOverlay" class="overlay"><div class="sheet">
+  <div class="row" style="justify-content:space-between"><h2 id="devTitle">Device</h2><button class="btn ghost small" type="button" onclick="closeDev()">✕ Close</button></div>
+  <div id="devBody"></div>
+</div></div>
+
+<div id="msgMenu"></div>
+
+<div id="lightbox"><button id="lbClose" type="button" onclick="closeLightbox()">✕</button><button id="lbPrev" type="button" onclick="lbNext(-1)">‹</button><img id="lbImg" src="" alt=""><button id="lbNext" type="button" onclick="lbNext(1)">›</button><div id="lbCap" style="position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font-size:13px"></div></div>
+
+<div id="pdfOverlay"><div class="bar-top"><span id="pdfTitle">PDF</span><button class="btn ghost small" type="button" onclick="closePdf()">✕ Close</button></div><embed id="pdfFrame" src="" type="application/pdf"></div>
+
+<script>
+var ICONS = {
+  phone: '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/></svg>',
+  computer: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><line x1="2" y1="20" x2="22" y2="20"/></svg>',
+  router: '<svg viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="7" rx="2"/><line x1="6" y1="12.5" x2="6.01" y2="12.5"/><line x1="10" y1="12.5" x2="10.01" y2="12.5"/><path d="M12 5 L15 2 M12 5 L9 2"/></svg>',
+  tv: '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="12" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+  printer: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="1"/><path d="M6 14h12v7H6z"/></svg>',
+  server: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/><line x1="7" y1="7.5" x2="7.01" y2="7.5"/><line x1="7" y1="16.5" x2="7.01" y2="16.5"/></svg>',
+  unknown: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.8.5-1.3 1-1.3 1.9"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+};
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtSize(n){ if (n < 1024) return n + ' B'; if (n < 1048576) return (n / 1024).toFixed(1) + ' KB'; if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB'; return (n / 1073741824).toFixed(2) + ' GB'; }
+function timeStr(iso){ var d = new Date(iso); var h = d.getHours(); var m = d.getMinutes(); if (m < 10) m = '0' + m; return h + ':' + m; }
+function ago(ms){ var s = Math.floor((Date.now() - ms) / 1000); if (s < 5) return 'just now'; if (s < 60) return s + 's ago'; var m = Math.floor(s / 60); if (m < 60) return m + 'm ago'; return Math.floor(m / 60) + 'h ago'; }
+
+/* ---------- auth ---------- */
+var hubToken = sessionStorage.getItem('hubToken') || '';
+var hubTokenKind = sessionStorage.getItem('hubTokenKind') || '';
+var isAdmin = false;
+var pinRequired = false;
+
+function apiFetch(path, opts) {
+  opts = opts || {};
+  opts.headers = opts.headers || {};
+  if (hubToken) opts.headers['X-Hub-Token'] = hubToken;
+  return fetch(path, opts).then(function(r) {
+    if (r.status === 401) {
+      hubToken = ''; hubTokenKind = '';
+      sessionStorage.removeItem('hubToken'); sessionStorage.removeItem('hubTokenKind');
+      showLock();
+    }
+    return r;
+  });
+}
+function mediaUrl(u) {
+  if (!u || !hubToken || u.indexOf('data:') === 0) return u;
+  return u + (u.indexOf('?') === -1 ? '?' : '&') + 'token=' + encodeURIComponent(hubToken);
+}
+function showLock() { document.getElementById('lock').classList.add('open'); }
+function hideLock() { document.getElementById('lock').classList.remove('open'); }
+function unlockRoom() {
+  var pin = document.getElementById('lockPin').value;
+  fetch('/api/auth', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ pin: pin, kind: 'room' }) })
+    .then(function(r){ return r.json(); }).then(function(d) {
+      if (d.token) {
+        hubToken = d.token; hubTokenKind = 'room';
+        sessionStorage.setItem('hubToken', hubToken); sessionStorage.setItem('hubTokenKind', 'room');
+        document.getElementById('lockPin').value = '';
+        document.getElementById('lockErr').textContent = '';
+        hideLock(); checkAuth();
+      } else {
+        document.getElementById('lockErr').textContent = 'Wrong PIN, try again.';
+      }
+    }).catch(function(){ document.getElementById('lockErr').textContent = 'Could not reach the server.'; });
+}
+function syncAdminBadge() {
+  document.getElementById('adminBadge').innerHTML = isAdmin ? '<span class="adminbadge">ADMIN</span>' : '';
+  var row = document.getElementById('adminUnlockRow');
+  if (row) row.style.display = (!isAdmin) ? 'block' : 'none';
+}
+function checkAuth() {
+  fetch('/api/settings-public').then(function(r){ return r.json(); }).then(function(d) {
+    pinRequired = !!d.pinRequired;
+    isAdmin = !d.adminPinSet || hubTokenKind === 'admin';
+    document.getElementById('appTitle').innerHTML = esc(d.serverName || 'LAN Hub') + ' <span>&middot; Room Network</span>';
+    syncAdminBadge();
+    if (pinRequired && !hubToken) { showLock(); }
+    else { hideLock(); boot(); }
+  }).catch(function(){ boot(); });
+}
+
+/* ---------- views & dark mode ---------- */
+function showView(v){
+  ['home','devices','chat','files','settings'].forEach(function(x){
+    document.getElementById('view-' + x).classList.toggle('active', x === v);
+    document.getElementById('tab' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('active', x === v);
+  });
+  if (v === 'files') loadFiles();
+  if (v === 'devices') { loadDevices(); loadHealth(); }
+  if (v === 'home') loadHome();
+  if (v === 'settings') { loadSettingsForm(); loadAudit(); }
+  if (v === 'chat') renderChatList();
+}
+if (localStorage.getItem('hubDark') === '1') document.body.classList.add('dark');
+function syncDarkBtn(){ document.getElementById('darkToggle').textContent = document.body.classList.contains('dark') ? 'Light' : 'Dark'; }
+syncDarkBtn();
+document.getElementById('darkToggle').addEventListener('click', function(){
+  document.body.classList.toggle('dark');
+  localStorage.setItem('hubDark', document.body.classList.contains('dark') ? '1' : '0');
+  syncDarkBtn();
+});
+
+/* ---------- home ---------- */
+function loadHome() {
+  apiFetch('/api/devices').then(function(r){ return r.json(); }).then(function(d) {
+    var devs = d.devices || [];
+    var online = devs.filter(function(x){ return x.online !== false; });
+    document.getElementById('homeDevices').textContent = online.length + ' online';
+    var names = online.slice(0, 4).map(function(x){ return devName(x); });
+    document.getElementById('homeDevicesSub').textContent = names.length ? names.join(', ') + (online.length > 4 ? ' +' + (online.length - 4) + ' more' : '') : 'No devices seen yet';
+  }).catch(function(){});
+  apiFetch('/api/storage').then(function(r){ return r.json(); }).then(function(s) {
+    document.getElementById('homeStorage').textContent = fmtSize(s.uploadsBytes || 0);
+    document.getElementById('homeStorageSub').textContent = 'Shared files · ' + (s.freeBytes === null ? 'free space unknown' : fmtSize(s.freeBytes) + ' free');
+  }).catch(function(){});
+  apiFetch('/api/activity').then(function(r){ return r.json(); }).then(function(d) {
+    var list = (d.activity || []).slice(-8).reverse();
+    var html = '';
+    if (!list.length) html = '<p class="hint">No activity yet.</p>';
+    list.forEach(function(a) { html += '<div class="logline"><span>' + new Date(a.t).toLocaleString() + '</span><br>' + esc(a.text) + '</div>'; });
+    document.getElementById('homeActivity').innerHTML = html;
+  }).catch(function(){});
+  updateHomeUnread();
+}
+function updateHomeUnread() {
+  var total = 0;
+  Object.keys(unreadByRoom).forEach(function(k){ total += unreadByRoom[k] || 0; });
+  var el = document.getElementById('homeUnread');
+  if (el) el.textContent = total;
+}
+
+/* ---------- devices ---------- */
+var allDevices = [];
+var netInfo = null;
+
+function loadNetwork(){
+  apiFetch('/api/network').then(function(r){ return r.json(); }).then(function(n){
+    netInfo = n;
+    document.getElementById('statIp').textContent = n.ip || '–';
+    document.getElementById('statGw').textContent = n.gateway || '–';
+    document.getElementById('statSsid').textContent = n.ssid || '–';
+    document.getElementById('netLine').textContent = 'Network ' + (n.network || '') + ' · ' + (n.totalHosts || '?') + ' addresses · gateway ' + (n.gateway || '?');
+  }).catch(function(){});
+}
+
+function loadDevices(){
+  apiFetch('/api/devices').then(function(r){ return r.json(); }).then(function(d){
+    allDevices = d.devices || [];
+    var online = allDevices.filter(function(x){ return x.online !== false; }).length;
+    document.getElementById('statDevices').textContent = online;
+    var btn = document.getElementById('scanBtn');
+    var bar = document.getElementById('scanBar');
+    if (d.scanning) {
+      btn.disabled = true; btn.textContent = 'Scanning...';
+      bar.style.display = 'block';
+      document.getElementById('scanInfo').textContent = 'Pinging every address on your Wi-Fi...';
+    } else {
+      btn.disabled = false; btn.textContent = 'Scan again';
+      bar.style.display = 'none';
+      document.getElementById('scanInfo').textContent = d.lastScan ? ('Last scan ' + ago(d.lastScan) + ' · took ' + ((d.scanMs || 0) / 1000).toFixed(1) + 's') : 'First scan runs automatically.';
+    }
+    renderDevices();
+    if (d.scanning) setTimeout(loadDevices, 2000);
+  }).catch(function(){});
+}
+
+function scanDevices(force){
+  apiFetch('/api/devices/scan', { method: 'POST' }).then(function(){ loadDevices(); }).catch(function(){});
+}
+
+function devName(d){
+  if (d.name) return d.name;
+  if (d.isSelf) return 'This device (server)';
+  if (d.isGateway) return 'Router';
+  if (d.hostname) return d.hostname;
+  if (d.vendor) return d.vendor + ' device';
+  return d.ip;
+}
+
+function renderDevices(){
+  var q = (document.getElementById('search').value || '').toLowerCase();
+  var grid = document.getElementById('deviceGrid');
+  grid.innerHTML = '';
+  var shown = 0;
+  allDevices.forEach(function(d){
+    var hay = (devName(d) + ' ' + (d.vendor || '') + ' ' + d.ip + ' ' + (d.mac || '') + ' ' + (d.type || '')).toLowerCase();
+    if (q && hay.indexOf(q) === -1) return;
+    shown++;
+    var div = document.createElement('div');
+    div.className = 'dev' + (d.online === false ? ' offline' : '');
+    var badges = '';
+    if (d.isSelf) badges += '<span class="badge">YOU</span>';
+    if (d.isGateway) badges += '<span class="badge">ROUTER</span>';
+    if (d.trusted) badges += '<span class="badge">TRUSTED</span>';
+    if (d.name) badges += '<span class="badge">NAMED</span>';
+    var html = '<div class="top"><div class="ic">' + (ICONS[d.type] || ICONS.unknown) + '</div>' +
+      '<div><div class="nm"><span class="dot' + (d.online === false ? ' off' : '') + '"></span>' + esc(devName(d)) + badges + '</div>' +
+      '<div class="vn">' + esc(d.vendor || 'Unknown maker') + ' &middot; ' + esc(d.type || 'device') + '</div></div></div>' +
+      '<div class="meta"><span>IP</span> ' + esc(d.ip) + '<br>' +
+      '<span>MAC</span> ' + esc(d.mac || 'not seen') + '<br>' +
+      '<span>Seen</span> ' + ago(d.lastSeen) + '</div>';
+    div.innerHTML = html;
+    if (d.mac) div.addEventListener('click', function(){ openDev(d.mac); });
+    grid.appendChild(div);
+  });
+  document.getElementById('deviceEmpty').style.display = shown ? 'none' : 'block';
+}
+
+/* ---------- device detail overlay ---------- */
+var devDetail = null;
+function openDev(mac) {
+  var d = null;
+  allDevices.forEach(function(x){ if (x.mac === mac) d = x; });
+  if (!d) return;
+  devDetail = d;
+  renderDevDetail();
+  document.getElementById('devOverlay').classList.add('open');
+}
+function closeDev() { document.getElementById('devOverlay').classList.remove('open'); devDetail = null; }
+function renderDevDetail() {
+  var d = devDetail;
+  document.getElementById('devTitle').textContent = devName(d);
+  var html = '<p class="sub">' + esc(d.ip) + ' · ' + esc(d.mac || 'no MAC') + ' · ' + esc(d.vendor || 'Unknown maker') + '</p>' +
+    '<div class="field"><label>Friendly name</label><input id="devName" type="text" value="' + esc(d.name || '') + '" maxlength="40"></div>' +
+    '<div class="field"><label><input id="devTrusted" type="checkbox"' + (d.trusted ? ' checked' : '') + ' style="width:auto"> Trusted device</label></div>' +
+    '<div class="field"><label>Notes</label><textarea id="devNotes">' + esc(d.notes || '') + '</textarea></div>' +
+    '<div class="row"><button class="btn" type="button" onclick="saveDev()">Save</button><span class="hint" id="devSaved"></span></div>' +
+    '<div class="field"><label>History</label><div class="hint">First seen ' + new Date(d.firstSeen).toLocaleString() + '<br>Last seen ' + ago(d.lastSeen) + ' · ' + (d.online ? 'Online now' : 'Offline') + '</div></div>' +
+    '<div class="row" style="margin-top:10px">' +
+    '<button class="btn ghost" type="button" onclick="devPing()">Latency test</button>' +
+    '<button class="btn ghost" type="button" onclick="devPorts()">Port scan</button>' +
+    (d.mac ? '<button class="btn ghost" type="button" onclick="devWol()">Wake up</button>' : '') +
+    (isAdmin && d.mac && !d.isSelf ? '<button class="btn danger" type="button" onclick="devBlock()">Block from Wi-Fi</button>' : '') +
+    '</div><div id="devTools" style="margin-top:10px"></div>';
+  document.getElementById('devBody').innerHTML = html;
+}
+function saveDev() {
+  var d = devDetail; if (!d) return;
+  apiFetch('/api/devices/update', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ mac: d.mac, name: document.getElementById('devName').value, trusted: document.getElementById('devTrusted').checked, notes: document.getElementById('devNotes').value }) })
+    .then(function(r){ return r.json(); }).then(function(res) {
+      document.getElementById('devSaved').textContent = res.ok ? 'Saved.' : (res.error || 'Failed.');
+      if (res.ok) { d.name = document.getElementById('devName').value; d.trusted = document.getElementById('devTrusted').checked; d.notes = document.getElementById('devNotes').value; renderDevices(); }
+    });
+}
+function devPing() {
+  var d = devDetail; if (!d) return;
+  document.getElementById('devTools').innerHTML = '<p class="hint">Pinging 10 times...</p>';
+  apiFetch('/api/devices/ping', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ ip: d.ip }) })
+    .then(function(r){ return r.json(); }).then(function(res) {
+      if (!res.ok || !res.samples.length) { document.getElementById('devTools').innerHTML = '<p class="hint">No reply — the device may be asleep or blocking pings.</p>'; return; }
+      var max = res.max || 1;
+      var bars = '';
+      res.samples.forEach(function(s){ bars += '<i style="height:' + Math.max(3, Math.round(s / max * 84)) + 'px" title="' + s + ' ms"></i>'; });
+      document.getElementById('devTools').innerHTML = '<p><b>Avg ' + res.avg + ' ms</b> · min ' + res.min + ' · max ' + res.max + ' · lost ' + res.loss + '/10</p><div class="bars">' + bars + '</div>';
+    });
+}
+function devPorts() {
+  var d = devDetail; if (!d) return;
+  document.getElementById('devTools').innerHTML = '<p class="hint">Scanning common ports...</p>';
+  apiFetch('/api/devices/ports', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ ip: d.ip }) })
+    .then(function(r){ return r.json(); }).then(function(res) {
+      if (!res.open || !res.open.length) { document.getElementById('devTools').innerHTML = '<p class="hint">No open ports found on the common list.</p>'; return; }
+      var html = '<p><b>Open ports:</b></p>';
+      res.open.forEach(function(p){ html += '<div class="logline">' + p.port + ' — ' + esc(p.service) + '</div>'; });
+      document.getElementById('devTools').innerHTML = html;
+    });
+}
+function devWol() {
+  var d = devDetail; if (!d) return;
+  apiFetch('/api/devices/wol', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ mac: d.mac }) })
+    .then(function(r){ return r.json(); }).then(function(res) {
+      document.getElementById('devTools').innerHTML = '<p class="hint">' + (res.ok ? 'Magic packet sent. If the PC supports Wake-on-LAN it should boot now.' : 'Failed: ' + esc(res.error || 'unknown')) + '</p>';
+    });
+}
+function devBlock() {
+  var d = devDetail; if (!d) return;
+  if (!confirm('Block ' + (d.name || d.ip) + ' from the Wi-Fi? This uses the router.')) return;
+  apiFetch('/api/router/block', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ mac: d.mac, name: d.name || d.hostname || '' }) })
+    .then(function(r){ return r.json(); }).then(function(res) {
+      document.getElementById('devTools').innerHTML = '<p class="hint">' + (res.ok ? 'Blocked at the router.' : 'Could not block: ' + esc(res.error || 'unknown') + (res.hint ? ' — ' + esc(res.hint) : '')) + '</p>';
+      loadDevices();
+    });
+}
+
+/* ---------- network health ---------- */
+function loadHealth() {
+  document.getElementById('healthLine').textContent = 'Checking...';
+  apiFetch('/api/health').then(function(r){ return r.json(); }).then(function(h) {
+    document.getElementById('healthLine').textContent = 'Gateway: ' + (h.gatewayRtt === null ? 'no reply' : h.gatewayRtt + ' ms') + ' · Internet DNS: ' + (h.internet.dnsOk ? 'OK' : 'failed') + ' · Ping 8.8.8.8: ' + (h.internet.ping8888 === null ? 'no reply' : h.internet.ping8888 + ' ms');
+    document.getElementById('homeHealth').textContent = h.gatewayRtt === null ? '?' : h.gatewayRtt + ' ms';
+    document.getElementById('homeHealthSub').textContent = 'Gateway latency · DNS ' + (h.internet.dnsOk ? 'OK' : 'failed');
+  }).catch(function(){ document.getElementById('healthLine').textContent = 'Could not check health.'; });
+  apiFetch('/api/speedtest').then(function(r){ return r.json(); }).then(function(d) { renderSpeed(d.history || []); }).catch(function(){});
+}
+function renderSpeed(hist) {
+  var el = document.getElementById('speedHistory');
+  if (!hist || !hist.length) { el.innerHTML = ''; return; }
+  var html = '<p class="hint">Past speed tests:</p>';
+  hist.slice(-5).reverse().forEach(function(h) { html += '<div class="logline">' + new Date(h.t).toLocaleString() + ' — <b>' + h.mbps + ' Mbps</b></div>'; });
+  el.innerHTML = html;
+}
+function runSpeed() {
+  document.getElementById('speedLine').textContent = 'Testing... (downloads 20 MB)';
+  apiFetch('/api/speedtest', { method: 'POST' }).then(function(r){ return r.json(); }).then(function(d) {
+    if (d.ok) { document.getElementById('speedLine').textContent = 'Result: ' + d.mbps + ' Mbps'; renderSpeed(d.history || []); }
+    else document.getElementById('speedLine').textContent = 'Speed test failed: ' + (d.error || 'unknown');
+  }).catch(function(){ document.getElementById('speedLine').textContent = 'Speed test failed.'; });
+}
+
+/* ---------- chat: global + private DMs + custom rooms ---------- */
+var clientId = localStorage.getItem('hubClientId') || '';
+if (!clientId) {
+  clientId = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  localStorage.setItem('hubClientId', clientId);
+}
+var imageData = null;
+var fileData = null;
+var nameInput = document.getElementById('name');
+var saved = localStorage.getItem('lanName') || '';
+if (saved) nameInput.value = saved;
+var currentRoom = null; // null = conversation list, 'global', 'dm:...' or 'room:...'
+var currentPeer = null; // { clientId, name } when inside a DM
+var currentRoomIsCustom = false;
+var onlineUsers = [];
+var customRoomsList = [];
+var lastIdByRoom = {};
+var lastMsgByRoom = {};
+var unreadByRoom = {};
+var seenIds = {};
+var readState = {};
+try { readState = JSON.parse(localStorage.getItem('hubRead') || '{}'); } catch (e) { readState = {}; }
+var threadMsgs = [];
+var pinnedOnly = false;
+var replyTo = null;
+var typingTimers = {};
+var lastTypingSent = 0;
+var EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🔥'];
+
+function myName(){ return nameInput.value.trim() || 'Guest'; }
+function dmKey(peerId){ var s = [clientId, peerId].sort(); return 'dm:' + s[0] + ':' + s[1]; }
+function isImage(name){ return /\.(jpg|jpeg|png|gif|webp|bmp|avif)$/i.test(name || ''); }
+function isVideo(name){ return /\.(mp4|webm|mov|m4v)$/i.test(name || ''); }
+function isAudioFile(f){ if (!f) return false; if (f.kind === 'audio') return true; return /\.(mp3|ogg|wav|m4a)$/i.test(f.name || ''); }
+function nearBottom(){ var c = document.getElementById('chat'); return c.scrollHeight - c.scrollTop - c.clientHeight < 120; }
+
+/* presence: announce myself so others can DM me */
+function heartbeat(){
+  apiFetch('/api/presence', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ clientId: clientId, name: myName() }) }).catch(function(){});
+}
+nameInput.addEventListener('change', function(){ localStorage.setItem('lanName', nameInput.value); heartbeat(); loadUsers(); });
+heartbeat();
+setInterval(heartbeat, 20000);
+
+function loadUsers(){
+  apiFetch('/api/users?clientId=' + encodeURIComponent(clientId)).then(function(r){ return r.json(); }).then(function(d){
+    onlineUsers = d.users || [];
+    renderChatList();
+  }).catch(function(){});
+}
+setInterval(loadUsers, 10000);
+loadUsers();
+
+/* seed conversation previews (last message of each room) */
+function loadRooms(){
+  apiFetch('/api/rooms?clientId=' + encodeURIComponent(clientId)).then(function(r){ return r.json(); }).then(function(d){
+    var rooms = d.rooms || {};
+    customRoomsList = d.custom || [];
+    Object.keys(rooms).forEach(function(room){
+      var m = rooms[room];
+      lastMsgByRoom[room] = m;
+      if ((lastIdByRoom[room] || 0) < m.id) lastIdByRoom[room] = m.id;
+      if (m.id > (readState[room] || 0)) unreadByRoom[room] = 1;
+    });
+    renderChatList();
+    updateTabBadge();
+    updateHomeUnread();
+  }).catch(function(){});
+}
+loadRooms();
+setInterval(loadRooms, 30000);
+
+function markRead(room){
+  var m = lastMsgByRoom[room];
+  if (m) { readState[room] = m.id; try { localStorage.setItem('hubRead', JSON.stringify(readState)); } catch (e) {} }
+  unreadByRoom[room] = 0;
+}
+
+function updateTabBadge(){
+  var total = 0;
+  Object.keys(unreadByRoom).forEach(function(k){ total += unreadByRoom[k] || 0; });
+  document.getElementById('tabChat').textContent = total ? 'Chat (' + total + ')' : 'Chat';
+  updateHomeUnread();
+}
+
+function roomTitle(room, peer) {
+  if (room === 'global') return 'Everyone';
+  if (peer) return peer.name;
+  var found = null;
+  customRoomsList.forEach(function(r){ if (r.id === room) found = r; });
+  if (found) return '# ' + found.name;
+  return room;
+}
+
+function makeConv(room, title, sub, avHtml, peer){
+  var div = document.createElement('div');
+  div.className = 'conv';
+  var unread = unreadByRoom[room] || 0;
+  var last = lastMsgByRoom[room];
+  var preview = sub;
+  if (last) preview = (last.from === clientId ? 'You: ' : (last.name + ': ')) + (last.deleted ? 'Message deleted' : (last.text || (last.image ? 'Photo' : (last.file ? last.file.name : 'File'))));
+  div.innerHTML = avHtml + '<div><div class="tt">' + esc(title) + '</div><div class="ls">' + esc(preview) + '</div></div>' + (unread ? '<span class="unread">' + unread + '</span>' : '');
+  div.addEventListener('click', function(){ openThread(room, peer); });
+  return div;
+}
+
+function renderChatList(){
+  var list = document.getElementById('chatList');
+  if (!list) return;
+  list.innerHTML = '';
+  list.appendChild(makeConv('global', 'Everyone', 'Global message — everyone on the Wi-Fi sees it', '<div class="av global">#</div>', null));
+  customRoomsList.forEach(function(r){
+    list.appendChild(makeConv(r.id, '# ' + r.name, 'Room · open to everyone', '<div class="av global">#</div>', null));
+  });
+  onlineUsers.forEach(function(u){
+    list.appendChild(makeConv(dmKey(u.clientId), u.name, 'Private 1:1 chat · online now', '<div class="av">' + esc(u.name.charAt(0).toUpperCase()) + '</div>', u));
+  });
+  if (!onlineUsers.length && !customRoomsList.length) {
+    var p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = 'No one else is online right now. When another device opens LAN Hub, they will appear here for a private chat.';
+    list.appendChild(p);
+  }
+  updateTabBadge();
+}
+
+function createRoom(){
+  var name = prompt('Name for the new room:');
+  if (!name) return;
+  name = name.trim().slice(0, 40);
+  if (!name) return;
+  apiFetch('/api/rooms-create', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ clientId: clientId, name: name }) })
+    .then(function(r){ return r.json(); }).then(function(d){
+      if (d.ok && d.room) { loadRooms(); openThread(d.room.id, null); }
+      else alert('Could not create room: ' + (d.error || 'unknown'));
+    });
+}
+function deleteRoom(){
+  if (!currentRoomIsCustom || !currentRoom) return;
+  if (!confirm('Delete this room? Its messages will no longer be listed.')) return;
+  apiFetch('/api/rooms/' + encodeURIComponent(currentRoom), { method: 'DELETE' })
+    .then(function(r){ return r.json(); }).then(function(d){
+      if (d.ok) { closeThread(); loadRooms(); }
+      else alert('Could not delete room: ' + (d.error || 'unknown'));
+    });
+}
+
+function openThread(room, peer){
+  currentRoom = room;
+  currentPeer = peer;
+  currentRoomIsCustom = room.indexOf('room:') === 0;
+  pinnedOnly = false;
+  replyTo = null;
+  threadMsgs = [];
+  lastIdByRoom[room] = 0;
+  document.getElementById('threadSearch').value = '';
+  document.getElementById('pinnedToggle').textContent = 'Pinned';
+  document.getElementById('chatList').style.display = 'none';
+  document.getElementById('newRoomRow').style.display = 'none';
+  document.getElementById('chatThread').style.display = 'block';
+  document.getElementById('threadTitle').textContent = roomTitle(room, peer);
+  document.getElementById('threadSub').textContent = peer ? 'Private 1:1 · only you two can read this' : (currentRoomIsCustom ? 'Room · open to everyone' : 'Global · everyone on the Wi-Fi sees this');
+  document.getElementById('roomDelBtn').style.display = (currentRoomIsCustom && isAdmin) ? '' : 'none';
+  document.getElementById('chat').innerHTML = '';
+  seenIds = {};
+  document.getElementById('replyBar').style.display = 'none';
+  fetchRoom(room);
+}
+function closeThread(){
+  currentRoom = null;
+  currentPeer = null;
+  currentRoomIsCustom = false;
+  document.getElementById('chatThread').style.display = 'none';
+  document.getElementById('chatList').style.display = 'block';
+  document.getElementById('newRoomRow').style.display = '';
+  renderChatList();
+}
+
+function togglePinned(){
+  pinnedOnly = !pinnedOnly;
+  document.getElementById('pinnedToggle').textContent = pinnedOnly ? 'Pinned ✓' : 'Pinned';
+  if (!pinnedOnly) lastIdByRoom[currentRoom] = 0;
+  fetchRoom(currentRoom);
+}
+function renderThread(){
+  var q = (document.getElementById('threadSearch').value || '').toLowerCase();
+  var chat = document.getElementById('chat');
+  chat.innerHTML = '';
+  seenIds = {};
+  var shown = 0;
+  threadMsgs.forEach(function(m){
+    if (q) {
+      var hay = ((m.text || '') + ' ' + (m.name || '') + ' ' + ((m.file && m.file.name) || '')).toLowerCase();
+      if (hay.indexOf(q) === -1) return;
+    }
+    addMsg(m);
+    shown++;
+  });
+  if (!shown && threadMsgs.length) {
+    var p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = 'No messages match your search.';
+    chat.appendChild(p);
+  }
+}
+
+function fetchRoom(room){
+  if (!room) return;
+  var url = '/api/messages?room=' + encodeURIComponent(room) + '&since=' + (pinnedOnly ? 0 : (lastIdByRoom[room] || 0)) + '&clientId=' + encodeURIComponent(clientId) + (pinnedOnly ? '&pinned=1' : '');
+  apiFetch(url).then(function(r){ return r.json(); }).then(function(d){
+    if (pinnedOnly) {
+      threadMsgs = d.messages || [];
+      threadMsgs.forEach(function(m){ lastMsgByRoom[room] = m; if ((lastIdByRoom[room] || 0) < m.id) lastIdByRoom[room] = m.id; });
+      renderThread();
+      return;
+    }
+    (d.messages || []).forEach(handleMessage);
+    if (room === currentRoom) markRead(room);
+  }).catch(function(){});
+}
+
+function handleMessage(m){
+  var room = m.room || 'global';
+  lastMsgByRoom[room] = m;
+  if ((lastIdByRoom[room] || 0) < m.id) lastIdByRoom[room] = m.id;
+  if (room === currentRoom) {
+    if (!pinnedOnly) {
+      var exists = false;
+      threadMsgs.forEach(function(x){ if (x.id === m.id) exists = true; });
+      if (!exists) threadMsgs.push(m);
+      else threadMsgs.forEach(function(x, i){ if (x.id === m.id) threadMsgs[i] = m; });
+      renderThread();
+    } else {
+      fetchRoom(room);
+    }
+    markRead(room);
+  } else {
+    var read = readState[room] || 0;
+    if (m.id > read) unreadByRoom[room] = (unreadByRoom[room] || 0) + 1;
+  }
+  renderChatList();
+  updateTabBadge();
+}
+
+function handleMessageUpdated(m){
+  var room = m.room || 'global';
+  lastMsgByRoom[room] = m;
+  threadMsgs.forEach(function(x, i){ if (x.id === m.id) threadMsgs[i] = m; });
+  if (room === currentRoom) renderThread();
+  renderChatList();
+}
+
+function msgHtml(m){
+  var html = '';
+  if (m.deleted) {
+    html += '<div class="text">Message deleted</div>';
+    return html;
+  }
+  if (m.replyTo) {
+    html += '<div class="quote"><b>' + esc(m.replyTo.name || '') + '</b><br>' + esc((m.replyTo.text || '').slice(0, 120)) + '</div>';
+  }
+  if (m.image) {
+    html += '<div class="imgwrap"><img src="' + esc(mediaUrl(m.image)) + '" alt="shared photo" loading="lazy" onclick="openLightboxFromChat(' + m.id + ')"></div>';
+  }
+  if (m.file) {
+    if (isImage(m.file.name)) html += '<div class="imgwrap"><img src="' + esc(mediaUrl(m.file.url)) + '" alt="' + esc(m.file.name) + '" loading="lazy" onclick="openLightboxFromChat(' + m.id + ')"></div>';
+    else if (isVideo(m.file.name)) html += '<video controls preload="metadata" src="' + esc(mediaUrl(m.file.url)) + '"></video>';
+    else if (isAudioFile(m.file)) html += '<audio controls src="' + esc(mediaUrl(m.file.url)) + '"></audio>';
+    html += '<div class="file"><a href="' + esc(mediaUrl(m.file.url)) + '" download="' + esc(m.file.name) + '">Download: ' + esc(m.file.name) + ' (' + fmtSize(m.file.size) + ')</a></div>';
+  }
+  if (m.text) html += '<div class="text">' + esc(m.text) + '</div>';
+  if (m.reactions) {
+    var chips = '';
+    Object.keys(m.reactions).forEach(function(e){
+      var ids = m.reactions[e] || [];
+      if (ids.length) chips += '<span onclick="toggleReact(' + m.id + ', \'' + e + '\')">' + e + ' ' + ids.length + '</span>';
+    });
+    if (chips) html += '<div class="reacts">' + chips + '</div>';
+  }
+  return html;
+}
+
+function addMsg(m){
+  if (seenIds[m.id]) return;
+  seenIds[m.id] = 1;
+  if (Object.keys(seenIds).length > 3000) seenIds = {};
+  var atBottom = nearBottom();
+  var div = document.createElement('div');
+  div.className = 'msg' + (m.from === clientId ? ' own' : '') + (m.deleted ? ' deleted' : '');
+  div.id = 'msg-' + m.id;
+  var meta = '<div class="meta"><b>' + esc(m.name) + '</b> &middot; <span>' + timeStr(m.time) + '</span>' + (m.edited ? ' · edited' : '') + (m.pinned ? ' · 📌' : '') + '</div>';
+  div.innerHTML = meta + msgHtml(m) + '<button class="menuBtn" type="button" onclick="openMsgMenu(event, ' + m.id + ')">•••</button>';
+  document.getElementById('chat').appendChild(div);
+  if (atBottom) { var c = document.getElementById('chat'); c.scrollTop = c.scrollHeight; }
+}
+
+/* ---------- message actions ---------- */
+var menuMsgId = null;
+function openMsgMenu(ev, id) {
+  ev.stopPropagation();
+  menuMsgId = id;
+  var m = null;
+  threadMsgs.forEach(function(x){ if (x.id === id) m = x; });
+  if (!m) return;
+  var menu = document.getElementById('msgMenu');
+  var html = '<div class="emojis">';
+  EMOJIS.forEach(function(e){ html += '<button type="button" onclick="toggleReact(' + id + ', \'' + e + '\')">' + e + '</button>'; });
+  html += '</div>';
+  html += '<button type="button" onclick="startReply(' + id + ')">Reply</button>';
+  if (m.from === clientId && !m.deleted) html += '<button type="button" onclick="startEdit(' + id + ')">Edit</button>';
+  if ((m.from === clientId || isAdmin) && !m.deleted) html += '<button type="button" onclick="deleteMsg(' + id + ')">Delete</button>';
+  html += '<button type="button" onclick="togglePin(' + id + ')">' + (m.pinned ? 'Unpin' : 'Pin') + '</button>';
+  menu.innerHTML = html;
+  menu.style.display = 'block';
+  var x = Math.min(ev.clientX, window.innerWidth - 220);
+  var y = Math.min(ev.clientY, window.innerHeight - 240);
+  menu.style.left = x + 'px';
+  menu.style.top = y + 'px';
+}
+document.addEventListener('click', function(ev){
+  var menu = document.getElementById('msgMenu');
+  if (menu && menu.style.display === 'block' && !menu.contains(ev.target)) menu.style.display = 'none';
+});
+function hideMenu(){ var menu = document.getElementById('msgMenu'); if (menu) menu.style.display = 'none'; }
+function toggleReact(id, emoji) {
+  hideMenu();
+  apiFetch('/api/messages/' + id + '/react', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ clientId: clientId, emoji: emoji }) }).catch(function(){});
+}
+function startReply(id) {
+  hideMenu();
+  var m = null;
+  threadMsgs.forEach(function(x){ if (x.id === id) m = x; });
+  if (!m) return;
+  replyTo = { id: m.id, name: m.name, text: m.text || (m.file ? m.file.name : 'Photo') };
+  document.getElementById('replyText').innerHTML = 'Replying to <b>' + esc(replyTo.name) + '</b>: ' + esc((replyTo.text || '').slice(0, 100));
+  document.getElementById('replyBar').style.display = 'block';
+  document.getElementById('text').focus();
+}
+function cancelReply() { replyTo = null; document.getElementById('replyBar').style.display = 'none'; }
+function startEdit(id) {
+  hideMenu();
+  var m = null;
+  threadMsgs.forEach(function(x){ if (x.id === id) m = x; });
+  if (!m) return;
+  var text = prompt('Edit message:', m.text || '');
+  if (text === null) return;
+  apiFetch('/api/messages/' + id + '/edit', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ clientId: clientId, text: text }) }).catch(function(){});
+}
+function deleteMsg(id) {
+  hideMenu();
+  if (!confirm('Delete this message?')) return;
+  apiFetch('/api/messages/' + id + '/delete', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ clientId: clientId }) }).catch(function(){});
+}
+function togglePin(id) {
+  hideMenu();
+  apiFetch('/api/messages/' + id + '/pin', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ clientId: clientId }) }).catch(function(){});
+}
+
+/* ---------- typing indicator ---------- */
+function sendTyping() {
+  if (!currentRoom) return;
+  var now = Date.now();
+  if (now - lastTypingSent < 2000) return;
+  lastTypingSent = now;
+  apiFetch('/api/typing', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ clientId: clientId, room: currentRoom, name: myName() }) }).catch(function(){});
+}
+function showTyping(name) {
+  var el = document.getElementById('typingLine');
+  if (!el) return;
+  el.textContent = name + ' is typing…';
+  if (typingTimers[name]) clearTimeout(typingTimers[name]);
+  typingTimers[name] = setTimeout(function(){ el.textContent = ''; }, 3000);
+}
+
+/* ---------- live messages over Server-Sent Events ---------- */
+var es = null;
+function connectSSE(){
+  try { if (es) es.close(); } catch (e) {}
+  es = new EventSource('/api/events?clientId=' + encodeURIComponent(clientId) + (hubToken ? '&token=' + encodeURIComponent(hubToken) : ''));
+  es.onmessage = function(ev){
+    try {
+      var d = JSON.parse(ev.data);
+      if (d.type === 'message' && d.message) handleMessage(d.message);
+      else if (d.type === 'message-updated' && d.message) handleMessageUpdated(d.message);
+      else if (d.type === 'typing' && d.room === currentRoom && d.clientId !== clientId) showTyping(d.name);
+      else if (d.type === 'device-joined') {
+        var n = document.getElementById('newDevNotice');
+        if (n && d.device) {
+          n.textContent = 'New device joined: ' + (d.device.name || d.device.hostname || d.device.vendor || d.device.ip) + ' (' + d.device.ip + ')';
+          n.style.display = 'block';
+          setTimeout(function(){ n.style.display = 'none'; }, 10000);
+        }
+        loadDevices(); loadHome();
+      }
+      else if (d.type === 'room-deleted') {
+        if (d.id === currentRoom) closeThread();
+        loadRooms();
+      }
+    } catch (e) {}
+  };
+  es.onopen = function(){ if (currentRoom) fetchRoom(currentRoom); };
+}
+setInterval(function(){ if (currentRoom) fetchRoom(currentRoom); }, 15000);
+
+/* ---------- send + attachments ---------- */
+function clearAttachments(){
+  imageData = null;
+  fileData = null;
+  document.getElementById('preview').innerHTML = '';
+  document.getElementById('file').value = '';
+  document.getElementById('fileInput').value = '';
+}
+function send(){
+  var text = document.getElementById('text').value.trim();
+  if (!text && !imageData && !fileData) return;
+  var body = { clientId: clientId, room: currentRoom || 'global', name: myName(), text: text, image: imageData, file: fileData, replyTo: replyTo };
+  apiFetch('/api/messages', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(function(){
+    document.getElementById('text').value = '';
+    cancelReply();
+    clearAttachments();
+    fetchRoom(currentRoom || 'global');
+  });
+}
+document.getElementById('send').addEventListener('click', send);
+document.getElementById('text').addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); });
+document.getElementById('text').addEventListener('input', sendTyping);
+document.getElementById('file').addEventListener('change', function(e){
+  var f = e.target.files[0];
+  if (!f) return;
+  uploadFile(f, function(fd){
+    imageData = fd.url;
+    fileData = null;
+    document.getElementById('fileInput').value = '';
+    document.getElementById('preview').innerHTML = '<img src="' + esc(mediaUrl(fd.url)) + '"> <button id="removeImg" type="button">Remove</button>';
+    document.getElementById('removeImg').addEventListener('click', clearAttachments);
+  });
+});
+document.getElementById('fileInput').addEventListener('change', function(e){
+  var f = e.target.files[0];
+  if (!f) return;
+  uploadFile(f, function(fd){ fileData = fd; imageData = null; document.getElementById('file').value = ''; });
+});
+function stableUploadId(f){
+  var s = f.name + '|' + f.size + '|' + f.lastModified;
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return 'f' + h.toString(16) + f.size.toString(36);
+}
+function uploadFile(f, done, onProgress) {
+  var CHUNK = 5 * 1024 * 1024;
+  var total = Math.max(1, Math.ceil(f.size / CHUNK));
+  var uploadId = stableUploadId(f);
+  var last = null;
+  document.getElementById('preview').innerHTML = 'Preparing upload of <b>' + esc(f.name) + '</b>...';
+  apiFetch('/api/upload/status?uploadId=' + uploadId).then(function(r){ return r.json(); }).then(function(st){
+    var i = st.received || 0;
+    if (i >= total) i = 0;
+    function next(){
+      if (i >= total) return Promise.resolve(last);
+      var start = i * CHUNK;
+      var slice = f.slice(start, Math.min(f.size, start + CHUNK));
+      return apiFetch('/api/upload?uploadId=' + uploadId + '&index=' + i + '&total=' + total + '&name=' + encodeURIComponent(f.name) + '&uploader=' + encodeURIComponent(clientId), { method: 'POST', body: slice }).then(function(r){ return r.json(); }).then(function(d){
+        last = d;
+        i++;
+        var pct = Math.round(i / total * 100);
+        document.getElementById('preview').innerHTML = 'Uploading <b>' + esc(f.name) + '</b>... ' + pct + '%';
+        if (onProgress) onProgress(pct, f);
+        return next();
+      });
+    }
+    return next();
+  }).then(function(d){
+    if (d && d.done && d.file) {
+      document.getElementById('preview').innerHTML = 'File ready: <b>' + esc(d.file.name) + '</b> (' + fmtSize(d.file.size) + ') <button id="removeFile" type="button">Remove</button>';
+      document.getElementById('removeFile').addEventListener('click', clearAttachments);
+      if (done) done(d.file);
+    } else {
+      document.getElementById('preview').innerHTML = 'Upload failed, try again.';
+      document.getElementById('fileInput').value = '';
+    }
+  }).catch(function(){
+    document.getElementById('preview').innerHTML = 'Upload failed, try again.';
+    document.getElementById('fileInput').value = '';
+  });
+}
+
+/* ---------- voice notes ---------- */
+var mediaRecorder = null;
+var recChunks = [];
+var micBtn = document.getElementById('micBtn');
+if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  if (micBtn) micBtn.style.display = 'none';
+} else if (micBtn) {
+  micBtn.addEventListener('click', function(){
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+      recChunks = [];
+      mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      mediaRecorder.ondataavailable = function(e){ if (e.data && e.data.size) recChunks.push(e.data); };
+      mediaRecorder.onstop = function(){
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        micBtn.textContent = 'Mic';
+        micBtn.classList.remove('rec');
+        var blob = new Blob(recChunks, { type: 'audio/webm' });
+        if (!blob.size) return;
+        var f = new File([blob], 'voice-' + Date.now() + '.webm', { type: 'audio/webm' });
+        uploadFile(f, function(fd){
+          fd.kind = 'audio';
+          fileData = fd;
+          imageData = null;
+          document.getElementById('file').value = '';
+        });
+      };
+      mediaRecorder.start();
+      micBtn.textContent = 'Stop';
+      micBtn.classList.add('rec');
+    }).catch(function(){ alert('Microphone not available.'); });
+  });
+}
+
+/* ---------- files ---------- */
+var allFiles = [];
+var activeFolder = 'All';
+var lightboxImgs = [];
+var lightboxIdx = 0;
+
+function loadFiles(){
+  apiFetch('/api/files').then(function(r){ return r.json(); }).then(function(d){
+    allFiles = d.files || [];
+    renderFolders(d.folders || ['General']);
+    renderFiles();
+  }).catch(function(){});
+}
+function renderFolders(folders){
+  var chips = document.getElementById('folderChips');
+  chips.innerHTML = '';
+  var all = ['All'].concat(folders);
+  all.forEach(function(f){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = activeFolder === f ? 'on' : '';
+    b.textContent = f;
+    b.addEventListener('click', function(){ activeFolder = f; renderFolders(folders); renderFiles(); });
+    chips.appendChild(b);
+  });
+}
+function renderFiles(){
+  var grid = document.getElementById('fileGrid');
+  grid.innerHTML = '';
+  var shown = 0;
+  var imgs = [];
+  allFiles.forEach(function(f){
+    if (activeFolder !== 'All' && f.folder !== activeFolder) return;
+    shown++;
+    if (isImage(f.name)) imgs.push(f);
+    var div = document.createElement('div');
+    div.className = 'fcard';
+    var preview = '';
+    if (isImage(f.name)) preview = '<img src="' + esc(mediaUrl(f.url)) + '" alt="" loading="lazy">';
+    else if (/\.(mp4|webm)$/i.test(f.name)) preview = '<video controls preload="metadata" src="' + esc(mediaUrl(f.url)) + '"></video>';
+    else if (/\.(mp3|ogg|wav|m4a)$/i.test(f.name)) preview = '<audio controls src="' + esc(mediaUrl(f.url)) + '" style="width:100%"></audio>';
+    else if (/\.pdf$/i.test(f.name)) preview = '<div class="fileic">PDF</div>';
+    else preview = '<div class="fileic">FILE</div>';
+    div.innerHTML = preview + '<div class="fname">' + esc(f.name) + '</div><div class="fmeta">' + fmtSize(f.size) + ' · ' + esc(f.folder || 'General') + '</div>' +
+      '<div class="row">' +
+      '<button type="button" onclick="openPdf(\'' + esc(f.url) + '\', \'' + esc(f.name) + '\')">Open</button>' +
+      '<button type="button" onclick="fileMovePrompt(\'' + esc(f.url) + '\')">Move</button>' +
+      '<button type="button" onclick="fileSharePrompt(\'' + esc(f.url) + '\')">Share</button>' +
+      '<button type="button" onclick="fileRenamePrompt(\'' + esc(f.url) + '\', \'' + esc(f.name) + '\')">Rename</button>' +
+      '<button type="button" onclick="fileDelete(\'' + esc(f.url) + '\')">Delete</button>' +
+      '</div>';
+    grid.appendChild(div);
+    var imgEl = div.querySelector('img');
+    if (imgEl) imgEl.addEventListener('click', function(){ openLightbox(imgs.indexOf(f)); });
+  });
+  lightboxImgs = imgs;
+  document.getElementById('fileCount').textContent = shown + ' file' + (shown === 1 ? '' : 's');
+  document.getElementById('fileEmpty').style.display = shown ? 'none' : 'block';
+  loadStorage();
+}
+function loadStorage(){
+  apiFetch('/api/storage').then(function(r){ return r.json(); }).then(function(s){
+    var el = document.getElementById('storageBarWrap');
+    var txt = fmtSize(s.uploadsBytes || 0) + ' stored';
+    if (s.freeBytes !== null && s.totalBytes) {
+      var pct = Math.round(s.uploadsBytes / s.totalBytes * 1000) / 10;
+      el.innerHTML = '<div class="bar"><i style="width:' + Math.min(100, pct) + '%"></i></div><p class="hint">' + txt + ' · ' + fmtSize(s.freeBytes) + ' free of ' + fmtSize(s.totalBytes) + '</p>';
+    } else {
+      el.innerHTML = '<p class="hint">' + txt + '</p>';
+    }
+  }).catch(function(){});
+}
+function newFolder(){
+  var name = prompt('New folder name:');
+  if (!name) return;
+  name = name.trim().slice(0, 30);
+  if (!name) return;
+  apiFetch('/api/folders', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: name }) })
+    .then(function(){ loadFiles(); });
+}
+function fileMovePrompt(url){
+  var folder = prompt('Move to folder (existing or new name):');
+  if (!folder) return;
+  apiFetch('/api/files/move', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ url: url, folder: folder.trim().slice(0, 30) }) })
+    .then(function(){ loadFiles(); });
+}
+function fileRenamePrompt(url, name){
+  var n = prompt('New name:', name);
+  if (!n) return;
+  apiFetch('/api/files/rename', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ url: url, name: n.trim() }) })
+    .then(function(){ loadFiles(); });
+}
+function fileDelete(url){
+  if (!confirm('Delete this file?')) return;
+  apiFetch('/api/files/delete', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ url: url, clientId: clientId }) })
+    .then(function(){ loadFiles(); });
+}
+function fileSharePrompt(url){
+  var hours = prompt('Share link for how many hours? (1, 24, 168)', '24');
+  if (!hours) return;
+  hours = parseInt(hours, 10);
+  if (!hours || hours < 1) hours = 24;
+  apiFetch('/api/share', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ url: url, hours: hours, clientId: clientId }) })
+    .then(function(r){ return r.json(); }).then(function(d){
+      if (d.ok) {
+        var link = location.origin + d.link;
+        prompt('Share link (expires in ' + hours + 'h). Copy it:', link);
+      } else {
+        alert('Could not create share link: ' + (d.error || 'unknown'));
+      }
+    });
+}
+
+/* ---------- lightbox & PDF viewer ---------- */
+function openLightbox(idx){
+  if (idx < 0) return;
+  lightboxIdx = idx;
+  var f = lightboxImgs[idx];
+  if (!f) return;
+  document.getElementById('lbImg').src = mediaUrl(f.url);
+  document.getElementById('lbCap').textContent = f.name;
+  document.getElementById('lightbox').classList.add('open');
+}
+function openLightboxFromChat(id){
+  var imgs = [];
+  var idx = 0;
+  threadMsgs.forEach(function(m){
+    if (m.image) {
+      if (m.id === id) idx = imgs.length;
+      imgs.push({ url: m.image, name: 'Photo' });
+    } else if (m.file && isImage(m.file.name)) {
+      if (m.id === id) idx = imgs.length;
+      imgs.push({ url: m.file.url, name: m.file.name });
+    }
+  });
+  lightboxImgs = imgs;
+  openLightbox(idx);
+}
+function lbNext(dir){
+  var n = lightboxImgs.length;
+  if (!n) return;
+  lightboxIdx = (lightboxIdx + dir + n) % n;
+  var f = lightboxImgs[lightboxIdx];
+  document.getElementById('lbImg').src = mediaUrl(f.url);
+  document.getElementById('lbCap').textContent = f.name;
+}
+function closeLightbox(){ document.getElementById('lightbox').classList.remove('open'); }
+document.getElementById('lightbox').addEventListener('click', function(e){
+  if (e.target === this) closeLightbox();
+});
+function openPdf(url, name){
+  if (!/\.pdf$/i.test(name)) { window.open(mediaUrl(url), '_blank'); return; }
+  document.getElementById('pdfTitle').textContent = name;
+  document.getElementById('pdfFrame').src = mediaUrl(url);
+  document.getElementById('pdfOverlay').classList.add('open');
+}
+function closePdf(){ document.getElementById('pdfOverlay').classList.remove('open'); document.getElementById('pdfFrame').src = ''; }
+
+/* ---------- drag & drop ---------- */
+function setupDnD(){
+  var zones = [document.getElementById('view-chat'), document.getElementById('view-files')];
+  zones.forEach(function(z){
+    z.addEventListener('dragover', function(e){ e.preventDefault(); z.classList.add('dropHot'); });
+    z.addEventListener('dragleave', function(){ z.classList.remove('dropHot'); });
+    z.addEventListener('drop', function(e){
+      e.preventDefault();
+      z.classList.remove('dropHot');
+      var files = e.dataTransfer.files;
+      if (!files || !files.length) return;
+      for (var i = 0; i < files.length; i++) {
+        uploadFile(files[i], function(fd){ fileData = fd; imageData = null; loadFiles(); });
+      }
+    });
+  });
+}
+setupDnD();
+document.getElementById('fileInput2').addEventListener('change', function(e){
+  var files = e.target.files;
+  if (!files) return;
+  for (var i = 0; i < files.length; i++) {
+    uploadFile(files[i], function(){ loadFiles(); });
+  }
+  e.target.value = '';
+});
+
+/* ---------- settings ---------- */
+function loadSettingsForm(){
+  apiFetch('/api/settings').then(function(r){ return r.json(); }).then(function(s){
+    document.getElementById('setServerName').value = s.serverName || 'LAN Hub';
+    document.getElementById('setScanInterval').value = s.scanIntervalSec || 120;
+    document.getElementById('setRetention').value = (s.retentionDays === undefined || s.retentionDays === null) ? 0 : s.retentionDays;
+    document.getElementById('setRouterHost').value = s.routerHost || (netInfo && netInfo.gateway) || '';
+    document.getElementById('pinStatus').textContent = (s.roomPinSet ? 'Room PIN: set. ' : 'Room PIN: not set. ') + (s.adminPinSet ? 'Admin PIN: set.' : 'Admin PIN: not set.');
+    document.getElementById('routerOut').textContent = s.routerHost ? '' : 'Enter the router address and admin password, then Save, then Test.';
+  }).catch(function(){});
+}
+function saveSettings(){
+  var body = {
+    serverName: document.getElementById('setServerName').value.trim() || 'LAN Hub',
+    scanIntervalSec: Math.max(5, Math.min(300, parseInt(document.getElementById('setScanInterval').value, 10) || 120)),
+    retentionDays: Math.max(0, parseInt(document.getElementById('setRetention').value, 10) || 0),
+    routerHost: document.getElementById('setRouterHost').value.trim(),
+    routerPassword: document.getElementById('setRouterPw').value
+  };
+  apiFetch('/api/settings', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) })
+    .then(function(r){ return r.json(); }).then(function(d){
+      document.getElementById('setSaved').textContent = d.ok ? 'Saved.' : 'Failed: ' + (d.error || 'unknown');
+      if (d.ok) checkAuth();
+    });
+}
+function setRoomPin(){
+  var pin = document.getElementById('roomPinInput').value.trim();
+  apiFetch('/api/settings/pin', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ kind: 'room', pin: pin }) })
+    .then(function(r){ return r.json(); }).then(function(d){
+      document.getElementById('pinStatus').textContent = d.ok ? (pin ? 'Room PIN saved. Anyone opening LAN Hub must enter it.' : 'Room PIN cleared.') : 'Failed: ' + (d.error || 'unknown');
+      document.getElementById('roomPinInput').value = '';
+      checkAuth();
+    });
+}
+function setAdminPin(){
+  var pin = document.getElementById('adminPinInput').value.trim();
+  apiFetch('/api/settings/pin', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ kind: 'admin', pin: pin }) })
+    .then(function(r){ return r.json(); }).then(function(d){
+      document.getElementById('pinStatus').textContent = d.ok ? (pin ? 'Admin PIN saved. Admin actions now need it.' : 'Admin PIN cleared.') : 'Failed: ' + (d.error || 'unknown');
+      document.getElementById('adminPinInput').value = '';
+      checkAuth();
+    });
+}
+function unlockAdmin(){
+  var pin = document.getElementById('adminUnlockPin').value;
+  fetch('/api/auth', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ pin: pin, kind: 'admin' }) })
+    .then(function(r){ return r.json(); }).then(function(d){
+      if (d.token) {
+        hubToken = d.token; hubTokenKind = 'admin';
+        sessionStorage.setItem('hubToken', hubToken); sessionStorage.setItem('hubTokenKind', 'admin');
+        document.getElementById('adminUnlockPin').value = '';
+        document.getElementById('pinStatus').textContent = 'Admin unlocked on this device.';
+        checkAuth();
+        loadAudit();
+      } else {
+        document.getElementById('pinStatus').textContent = 'Wrong admin PIN.';
+      }
+    });
+}
+function routerTest(){
+  document.getElementById('routerOut').textContent = 'Testing router...';
+  apiFetch('/api/router/status').then(function(r){ return r.json(); }).then(function(d){
+    if (d.error) { document.getElementById('routerOut').textContent = 'Router error: ' + d.error + (d.hint ? ' — ' + d.hint : ''); return; }
+    var out = '';
+    if (d.status) out += 'Clients: ' + (d.status.clients_total || 0) + ' · WAN: ' + (d.status.wan_ipv4_addr || 'n/a') + ' · Guest Wi-Fi: ' + (d.status.guest_2g_enable || d.status.guest_5g_enable ? 'on' : 'off');
+    if (d.firmware) out += '\nModel: ' + (d.firmware.model || '') + ' · HW ' + (d.firmware.hardware_version || '') + ' · FW ' + (d.firmware.firmware_version || '');
+    document.getElementById('routerOut').textContent = out || 'Router replied.';
+  }).catch(function(){ document.getElementById('routerOut').textContent = 'Could not reach the router helper.'; });
+}
+function routerBlocked(){
+  apiFetch('/api/router/blocked').then(function(r){ return r.json(); }).then(function(d){
+    if (d.error) { document.getElementById('routerOut').textContent = 'Error: ' + d.error + (d.hint ? ' — ' + d.hint : ''); return; }
+    var list = d.blocked || [];
+    document.getElementById('routerOut').textContent = list.length ? 'Blocked devices:\n' + list.map(function(b){ return (b.hostname || '') + ' ' + b.mac; }).join('\n') : 'No devices blocked.';
+  });
+}
+function routerReboot(){
+  if (!confirm('Reboot the router? Wi-Fi will drop for a minute.')) return;
+  apiFetch('/api/router/reboot', { method: 'POST' }).then(function(r){ return r.json(); }).then(function(d){
+    document.getElementById('routerOut').textContent = d.ok ? 'Router rebooting...' : 'Failed: ' + (d.error || 'unknown');
+  });
+}
+function routerGuest(on){
+  apiFetch('/api/router/guest', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ enable: on }) })
+    .then(function(r){ return r.json(); }).then(function(d){
+      document.getElementById('routerOut').textContent = d.ok ? ('Guest Wi-Fi turned ' + (on ? 'ON' : 'OFF') + '.') : 'Failed: ' + (d.error || 'unknown');
+    });
+}
+function loadAudit(){
+  apiFetch('/api/audit').then(function(r){ return r.json(); }).then(function(d){
+    var list = d.audit || [];
+    var html = '';
+    if (!list.length) html = '<p class="hint">No admin actions recorded yet.</p>';
+    list.slice(-30).reverse().forEach(function(a){
+      html += '<div class="logline"><span>' + new Date(a.t).toLocaleString() + ' · ' + esc(a.actor || 'admin') + '</span><br>' + esc(a.action) + (a.detail ? ' — ' + esc(a.detail) : '') + '</div>';
+    });
+    document.getElementById('auditLog').innerHTML = html;
+  }).catch(function(){ document.getElementById('auditLog').innerHTML = '<p class="hint">Audit log needs admin access.</p>'; });
+}
+function exportChat(){
+  var room = document.getElementById('exportRoom').value;
+  var format = document.getElementById('exportFormat').value;
+  window.open('/api/export?room=' + encodeURIComponent(room) + '&format=' + encodeURIComponent(format) + (hubToken ? '&token=' + encodeURIComponent(hubToken) : ''), '_blank');
+}
+function downloadBackup(){
+  window.open('/api/backup' + (hubToken ? '?token=' + encodeURIComponent(hubToken) : ''), '_blank');
+}
+document.getElementById('restoreFile').addEventListener('change', function(e){
+  var f = e.target.files[0];
+  if (!f) return;
+  uploadFile(f, function(fd){
+    apiFetch('/api/restore', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ file: fd.url }) })
+      .then(function(r){ return r.json(); }).then(function(d){
+        document.getElementById('restoreOut').textContent = d.ok ? 'Backup restored. Reloading...' : 'Restore failed: ' + (d.error || 'unknown');
+        if (d.ok) setTimeout(function(){ location.reload(); }, 1500);
+      });
+  });
+});
+
+/* ---------- boot ---------- */
+var booted = false;
+function boot() {
+  if (booted) return;
+  booted = true;
+  loadNetwork();
+  loadDevices();
+  loadHome();
+  heartbeat();
+  loadUsers();
+  loadRooms();
+  connectSSE();
+}
+checkAuth();
+</script>
+</body>
+</html>
