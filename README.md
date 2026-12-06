@@ -160,7 +160,8 @@ private DM.
 Project layout:
 
 ```text
-server.js              Node.js server and embedded web UI
+server.js              Node.js server
+public/index.html      Web UI served by server.js
 router.py              Optional Archer C6 helper
 start-windows.bat      Windows launcher
 start-mac-linux.sh     macOS/Linux launcher
