@@ -1,0 +1,22 @@
+# Runtime data created beside server.js — never commit chats, settings or uploads
+/messages.json
+/devices.json
+/rooms.json
+/files.json
+/shares.json
+/settings.json
+/audit.json
+/activity.json
+/speed.json
+/uploads/
+/uploads_tmp/
+
+# Local tooling and operating-system files
+/node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# Python helper cache
+__pycache__/
+*.pyc
